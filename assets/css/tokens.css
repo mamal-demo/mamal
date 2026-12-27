@@ -1,0 +1,120 @@
+/* ============================================================
+   Sanad — design tokens
+   One place for colour, type, spacing, radius, elevation.
+   Everything else in the app reads from these variables.
+   ============================================================ */
+
+:root {
+  /* ---- Type ---- */
+  --font-sans: "Inter", "Cairo", "Noto Sans Arabic", system-ui, -apple-system,
+    "Segoe UI", Tahoma, sans-serif;
+  --font-arabic: "Cairo", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --font-mono: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+
+  --fs-11: 0.6875rem; /* 11 */
+  --fs-12: 0.75rem;   /* 12 */
+  --fs-13: 0.8125rem; /* 13 */
+  --fs-14: 0.875rem;  /* 14 */
+  --fs-15: 0.9375rem; /* 15 */
+  --fs-16: 1rem;      /* 16 */
+  --fs-18: 1.125rem;  /* 18 */
+  --fs-20: 1.25rem;   /* 20 */
+  --fs-24: 1.5rem;    /* 24 */
+  --fs-28: 1.75rem;   /* 28 */
+  --fs-34: 2.125rem;  /* 34 */
+  --fs-44: 2.75rem;   /* 44 */
+  --fs-56: 3.5rem;    /* 56 */
+
+  --lh-tight: 1.15;
+  --lh-snug: 1.35;
+  --lh-base: 1.6;
+  --lh-loose: 1.85;
+
+  /* ---- Ink (text + borders) ---- */
+  --ink-900: #0a1524;
+  --ink-800: #132438;
+  --ink-700: #26384f;
+  --ink-600: #41536d;
+  --ink-500: #5f7188;
+  --ink-400: #8798ad;
+  --ink-300: #aebbc9;
+
+  --line: #e3e8f0;
+  --line-soft: #eef2f8;
+  --line-strong: #cfd8e5;
+
+  --surface: #ffffff;
+  --surface-2: #fafbfe;
+  --surface-3: #f4f6fb;
+  --canvas: #f6f8fc;
+
+  /* ---- Brand ---- */
+  --brand-50: #eef3ff;
+  --brand-100: #dde6ff;
+  --brand-200: #c2d2ff;
+  --brand-500: #2c5ce6;
+  --brand-600: #2348c4;
+  --brand-700: #1c3a9d;
+  --brand-ink: #16306f;
+
+  /* ---- Semantic ---- */
+  --green-600: #0b7d61;
+  --green-500: #0e9f7e;
+  --green-50: #e6f7f1;
+  --green-100: #ccf0e5;
+
+  --amber-700: #8a5a08;
+  --amber-500: #d39211;
+  --amber-50: #fdf4e3;
+
+  --red-600: #b02f2f;
+  --red-500: #d23c3c;
+  --red-50: #fdeeee;
+
+  --violet-500: #6d4bd6;
+  --violet-50: #f1ecfd;
+
+  /* ---- Radius ---- */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-2xl: 28px;
+  --r-pill: 999px;
+
+  /* ---- Space ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 40px;
+  --sp-9: 48px;
+  --sp-10: 64px;
+  --sp-11: 88px;
+
+  /* ---- Elevation ---- */
+  --sh-xs: 0 1px 2px rgba(15, 30, 55, 0.06);
+  --sh-sm: 0 1px 3px rgba(15, 30, 55, 0.06), 0 1px 2px rgba(15, 30, 55, 0.04);
+  --sh-md: 0 6px 20px -10px rgba(15, 30, 55, 0.22), 0 2px 6px rgba(15, 30, 55, 0.04);
+  --sh-lg: 0 24px 56px -28px rgba(15, 30, 55, 0.32), 0 4px 12px rgba(15, 30, 55, 0.05);
+  --sh-focus: 0 0 0 3px rgba(44, 92, 230, 0.28);
+
+  /* ---- Layout ---- */
+  --container: 1200px;
+  --container-narrow: 860px;
+  --header-h: 68px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --dur: 160ms;
+}
+
+/* Arabic gets a slightly larger line box and the Arabic-first stack. */
+html[lang="ar"] {
+  --font-sans: "Cairo", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --lh-base: 1.75;
+  --lh-snug: 1.45;
+}

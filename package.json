@@ -1,0 +1,14 @@
+{
+  "name": "mamal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "معمل — Mamal: bilingual sample-analysis marketplace. Zero-dependency Node server with SQLite.",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "reset": "node -e \"import('node:fs').then(fs=>{for(const f of ['data/mamal.db','data/mamal.db-wal','data/mamal.db-shm'])try{fs.unlinkSync(f)}catch{}})\""
+  },
+  "engines": { "node": ">=22.5" }
+}
