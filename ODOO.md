@@ -42,8 +42,15 @@ dataset the SQLite version uses: 12 partners, 8 test products, 6 requests,
 
 ## What does not map cleanly (and what the app does about it)
 
-Odoo has no field for these, so they travel in a small JSON block inside the
-record's description or comment, written as `[MAMAL:XX]…[/MAMAL:XX]`:
+Odoo has no field for these, so they travel in a small JSON block written as
+`[MAMAL:XX]…[/MAMAL:XX]`. The block lives in `x_mamal_block`, a custom text field
+added to `project.project`, `project.task`, `helpdesk.ticket` and
+`product.product` that no view displays — a block in `description` showed the raw
+JSON to anyone who opened the record, and one in `account.move.ref` was printed
+inside the invoice name, because Odoo builds that name as `name (ref)`. Invoices
+keep theirs in `invoice_origin`. `tools/clean-blocks.mjs` migrates old records
+(`copy`, then `clear` once the app reads the new field). Partner blocks stay in
+`comment`.
 
 - **Arabic titles.** Odoo's `name` fields are single-language here; the English
   title goes in `name`, the Arabic one in the block.

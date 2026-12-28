@@ -34,6 +34,12 @@ async function cached(key, fn) {
 }
 
 const PARTNER_REF = "MAMAL:USR:";
+
+// The app's data block lives in a custom field no Odoo view shows, so a
+// customer or a judge opening a project, task, ticket or product never sees
+// the raw JSON. Reads fall back to the old description field.
+const BLOCK_FIELD = "x_mamal_block";
+const blockOf = (rec, tag) => readBlock(rec[BLOCK_FIELD], tag) || readBlock(rec.description, tag);
 const usrRef = (id) => `${PARTNER_REF}${id}`;
 const idFromRef = (ref) => String(ref || "").startsWith(PARTNER_REF) ? String(ref).slice(PARTNER_REF.length) : null;
 
@@ -78,7 +84,7 @@ const encodeTest = (row) => ({
   default_code: row.code,
   list_price: Number(row.base_price || 0),
   type: "service",
-  description: block("TST", {
+  [BLOCK_FIELD]: block("TST", {
     id: row.id, name_ar: row.name_ar, category: row.category,
     unit_ar: row.unit_ar, unit_en: row.unit_en, turnaround: row.turnaround,
     desc_ar: row.desc_ar, desc_en: row.desc_en
@@ -86,7 +92,7 @@ const encodeTest = (row) => ({
 });
 
 const decodeTest = (rec) => {
-  const b = readBlock(rec.description, "TST") || {};
+  const b = blockOf(rec, "TST") || {};
   return {
     id: b.id || `test-${rec.id}`, code: rec.default_code || "", name_ar: b.name_ar || rec.name, name_en: rec.name,
     category: b.category || "", unit_ar: b.unit_ar || "", unit_en: b.unit_en || "",
@@ -97,14 +103,14 @@ const decodeTest = (rec) => {
 
 /* ---------------- projects: requests and jobs ---------------- */
 const decodeProject = (rec, tag) => {
-  const b = readBlock(rec.description, tag) || {};
+  const b = blockOf(rec, tag) || {};
   return { ...b, odoo_id: rec.id, partner_odoo: rec.partner_id ? rec.partner_id[0] : null };
 };
 
 const encodeRequest = (row, partnerId) => ({
   name: `REQ ${row.id} · ${row.title_en || row.title_ar || ""}`.slice(0, 120),
   partner_id: partnerId || false,
-  description: block("REQ", {
+  [BLOCK_FIELD]: block("REQ", {
     id: row.id, client_id: row.client_id, title_ar: row.title_ar, title_en: row.title_en,
     sample_ar: row.sample_ar, sample_en: row.sample_en, desc_ar: row.desc_ar, desc_en: row.desc_en,
     test_ids: row.test_ids, quantity: row.quantity, unit_ar: row.unit_ar, unit_en: row.unit_en,
@@ -122,7 +128,7 @@ const encodeRequest = (row, partnerId) => ({
 const encodeJob = (row, partnerId) => ({
   name: `JOB ${row.id} · ${row.title_en || row.title_ar || ""}`.slice(0, 120),
   partner_id: partnerId || false,
-  description: block("JOB", {
+  [BLOCK_FIELD]: block("JOB", {
     id: row.id, request_id: row.request_id, client_id: row.client_id, lab_id: row.lab_id,
     title_ar: row.title_ar, title_en: row.title_en, status: row.status, value: row.value,
     started_at: row.started_at, due_at: row.due_at, progress: row.progress, created_at: row.created_at
@@ -141,7 +147,7 @@ const encodeBid = (row, projectId, labPartner) => ({
   project_id: projectId,
   partner_id: labPartner || false,
   allocated_hours: Number(row.days || 0) * 8,
-  description: block("BID", {
+  [BLOCK_FIELD]: block("BID", {
     id: row.id, request_id: row.request_id, lab_id: row.lab_id, amount: row.amount, days: row.days,
     msg_ar: row.msg_ar, msg_en: row.msg_en, milestones: row.milestones, status: row.status, created_at: row.created_at
   })
@@ -152,7 +158,7 @@ const encodeMilestoneTask = (row, projectId) => ({
   project_id: projectId,
   allocated_hours: Number(row.hours || 0),
   date_deadline: row.due_at ? `${row.due_at} 17:00:00` : false,
-  description: block("MS", {
+  [BLOCK_FIELD]: block("MS", {
     id: row.id, job_id: row.job_id, title_ar: row.title_ar, title_en: row.title_en, amount: row.amount,
     due_at: row.due_at, status: row.status, hours: row.hours, scope_ar: row.scope_ar,
     scope_en: row.scope_en, position: row.position
@@ -162,7 +168,7 @@ const encodeMilestoneTask = (row, projectId) => ({
 const encodeReport = (row, projectId) => ({
   name: `REPORT v${row.version || 1} · ${row.title_en || row.title_ar || ""}`.slice(0, 120),
   project_id: projectId,
-  description: block("REP", {
+  [BLOCK_FIELD]: block("REP", {
     id: row.id, job_id: row.job_id, title_ar: row.title_ar, title_en: row.title_en, version: row.version,
     issued_at: row.issued_at, status: row.status, summary_ar: row.summary_ar, summary_en: row.summary_en,
     files: row.files, results: row.results
@@ -200,7 +206,7 @@ export function createOdooStore() {
     tests: {
       all: () => cached("tests", async () => {
         const recs = await searchRead("product.product", [["default_code", "!=", false], ["type", "=", "service"]], ["name", "default_code", "list_price", "description"]);
-        return recs.filter((r) => readBlock(r.description, "TST")).map(decodeTest);
+        return recs.filter((r) => blockOf(r, "TST")).map(decodeTest);
       }),
       byId: async (id) => (await s.tests.all()).find((t) => t.id === id) || null,
       insert: async (row) => { await create("product.product", encodeTest(row)); invalidate(); return row; },
@@ -216,7 +222,7 @@ export function createOdooStore() {
 
     requests: {
       all: () => cached("requests", async () => {
-        const recs = await searchRead("project.project", [["description", "like", "[MAMAL:REQ]"]], ["name", "description", "partner_id", "date", "date_start"]);
+        const recs = await searchRead("project.project", [["x_mamal_block", "like", "[MAMAL:REQ]"]], ["name", "x_mamal_block", "description", "partner_id", "date", "date_start"]);
         return recs.map((r) => decodeProject(r, "REQ"));
       }),
       byId: async (id) => (await s.requests.all()).find((r) => r.id === id) || null,
@@ -239,7 +245,7 @@ export function createOdooStore() {
 
     jobs: {
       all: () => cached("jobs", async () => {
-        const recs = await searchRead("project.project", [["description", "like", "[MAMAL:JOB]"]], ["name", "description", "partner_id"]);
+        const recs = await searchRead("project.project", [["x_mamal_block", "like", "[MAMAL:JOB]"]], ["name", "x_mamal_block", "description", "partner_id"]);
         return recs.map((r) => decodeProject(r, "JOB"));
       }),
       byId: async (id) => (await s.jobs.all()).find((j) => j.id === id) || null,
@@ -261,8 +267,8 @@ export function createOdooStore() {
 
     bids: {
       all: () => cached("bids", async () => {
-        const recs = await searchRead("project.task", [["description", "like", "[MAMAL:BID]"]], ["name", "description", "project_id", "partner_id"]);
-        return recs.map((r) => ({ ...(readBlock(r.description, "BID") || {}), odoo_id: r.id, project_odoo: r.project_id ? r.project_id[0] : null }));
+        const recs = await searchRead("project.task", [["x_mamal_block", "like", "[MAMAL:BID]"]], ["name", "x_mamal_block", "description", "project_id", "partner_id"]);
+        return recs.map((r) => ({ ...(blockOf(r, "BID") || {}), odoo_id: r.id, project_odoo: r.project_id ? r.project_id[0] : null }));
       }),
       byId: async (id) => (await s.bids.all()).find((b) => b.id === id) || null,
       insert: async (row) => {
@@ -277,7 +283,7 @@ export function createOdooStore() {
         const next = { ...cur, ...patch };
         await write("project.task", cur.odoo_id, {
           name: `BID · ${next.amount} EGP · ${next.lab_id}`,
-          description: block("BID", {
+          [BLOCK_FIELD]: block("BID", {
             id: next.id, request_id: next.request_id, lab_id: next.lab_id, amount: next.amount, days: next.days,
             msg_ar: next.msg_ar, msg_en: next.msg_en, milestones: next.milestones, status: next.status, created_at: next.created_at
           })
@@ -290,12 +296,12 @@ export function createOdooStore() {
     milestones: {
       all: () => cached("milestones", async () => {
         const ms = await searchRead("project.milestone", [["name", "!=", false]], ["name", "project_id", "deadline", "is_reached"]);
-        const tasks = await searchRead("project.task", [["description", "like", "[MAMAL:MS]"]], ["description", "milestone_id", "project_id"]);
+        const tasks = await searchRead("project.task", [["x_mamal_block", "like", "[MAMAL:MS]"]], ["x_mamal_block", "description", "milestone_id", "project_id"]);
         const byMilestone = new Map(tasks.map((t) => [t.milestone_id ? t.milestone_id[0] : null, t]));
         const out = [];
         for (const rec of ms) {
           const task = byMilestone.get(rec.id);
-          const b = task ? readBlock(task.description, "MS") : null;
+          const b = task ? blockOf(task, "MS") : null;
           if (!b) continue;
           out.push({ ...b, odoo_id: rec.id, task_odoo: task.id, project_odoo: rec.project_id ? rec.project_id[0] : null, is_reached: rec.is_reached });
         }
@@ -328,7 +334,7 @@ export function createOdooStore() {
             name: `MS${next.position || 1} · ${next.title_en || next.title_ar || ""}`.slice(0, 120),
             allocated_hours: Number(next.hours || 0),
             date_deadline: next.due_at ? `${next.due_at} 17:00:00` : false,
-            description: block("MS", {
+            [BLOCK_FIELD]: block("MS", {
               id: next.id, job_id: next.job_id, title_ar: next.title_ar, title_en: next.title_en, amount: next.amount,
               due_at: next.due_at, status: next.status, hours: next.hours, scope_ar: next.scope_ar,
               scope_en: next.scope_en, position: next.position
@@ -390,8 +396,8 @@ export function createOdooStore() {
 
     reports: {
       all: () => cached("reports", async () => {
-        const recs = await searchRead("project.task", [["description", "like", "[MAMAL:REP]"]], ["name", "description", "project_id"]);
-        return recs.map((r) => ({ ...(readBlock(r.description, "REP") || {}), odoo_id: r.id, project_odoo: r.project_id ? r.project_id[0] : null }));
+        const recs = await searchRead("project.task", [["x_mamal_block", "like", "[MAMAL:REP]"]], ["name", "x_mamal_block", "description", "project_id"]);
+        return recs.map((r) => ({ ...(blockOf(r, "REP") || {}), odoo_id: r.id, project_odoo: r.project_id ? r.project_id[0] : null }));
       }),
       byId: async (id) => (await s.reports.all()).find((r) => r.id === id) || null,
       insert: async (row) => {
@@ -405,7 +411,7 @@ export function createOdooStore() {
         const next = { ...cur, ...patch };
         await write("project.task", cur.odoo_id, {
           name: `REPORT v${next.version || 1} · ${next.title_en || next.title_ar || ""}`.slice(0, 120),
-          description: block("REP", {
+          [BLOCK_FIELD]: block("REP", {
             id: next.id, job_id: next.job_id, title_ar: next.title_ar, title_en: next.title_en, version: next.version,
             issued_at: next.issued_at, status: next.status, summary_ar: next.summary_ar, summary_en: next.summary_en,
             files: next.files, results: next.results
@@ -483,8 +489,8 @@ export function createOdooStore() {
 
     tickets: {
       all: () => cached("tickets", async () => {
-        const recs = await searchRead("helpdesk.ticket", [["description", "like", "[MAMAL:TK]"]], ["name", "description", "partner_id", "priority"]);
-        return recs.map((r) => ({ ...(readBlock(r.description, "TK") || {}), odoo_id: r.id, odoo_priority: r.priority }));
+        const recs = await searchRead("helpdesk.ticket", [["x_mamal_block", "like", "[MAMAL:TK]"]], ["name", "x_mamal_block", "description", "partner_id", "priority"]);
+        return recs.map((r) => ({ ...(blockOf(r, "TK") || {}), odoo_id: r.id, odoo_priority: r.priority }));
       }),
       byId: async (id) => (await s.tickets.all()).find((t) => t.id === id) || null,
       insert: async (row) => {
@@ -492,7 +498,7 @@ export function createOdooStore() {
         const odooId = await create("helpdesk.ticket", {
           name: row.subject_en || row.subject_ar || "Ticket",
           partner_id: partnerId || false,
-          description: block("TK", {
+          [BLOCK_FIELD]: block("TK", {
             id: row.id, subject_ar: row.subject_ar, subject_en: row.subject_en, category: row.category,
             priority: row.priority, status: row.status, requester_id: row.requester_id,
             assignee_ar: row.assignee_ar, assignee_en: row.assignee_en, job_id: row.job_id,
@@ -506,9 +512,9 @@ export function createOdooStore() {
       update: async (id, patch) => {
         const cur = await s.tickets.byId(id);
         const next = { ...cur, ...patch };
-        const b = readBlock((await searchRead("helpdesk.ticket", [["id", "=", cur.odoo_id]], ["description"]))[0]?.description, "TK") || {};
+        const b = readBlock((await searchRead("helpdesk.ticket", [["id", "=", cur.odoo_id]], ["x_mamal_block", "description"]))[0], "TK") || {};
         await write("helpdesk.ticket", cur.odoo_id, {
-          description: block("TK", { ...b, ...next, messages: b.messages || [] }),
+          [BLOCK_FIELD]: block("TK", { ...b, ...next, messages: b.messages || [] }),
           priority: priorityCode(next.priority)
         });
         invalidate();
@@ -526,9 +532,9 @@ export function createOdooStore() {
       insert: async (row) => {
         const t = await s.tickets.byId(row.ticket_id);
         if (!t) return row;
-        const b = readBlock((await searchRead("helpdesk.ticket", [["id", "=", t.odoo_id]], ["description"]))[0]?.description, "TK") || {};
+        const b = readBlock((await searchRead("helpdesk.ticket", [["id", "=", t.odoo_id]], ["x_mamal_block", "description"]))[0], "TK") || {};
         const messages = (b.messages || []).concat([{ id: row.id, author: row.author, body: row.body, body_en: row.body_en, created_at: row.created_at }]);
-        await write("helpdesk.ticket", t.odoo_id, { description: block("TK", { ...b, messages }) });
+        await write("helpdesk.ticket", t.odoo_id, { [BLOCK_FIELD]: block("TK", { ...b, messages }) });
         invalidate();
         return row;
       }
@@ -536,7 +542,7 @@ export function createOdooStore() {
 
     activity: {
       all: () => cached("activity", async () => {
-        const projects = await searchRead("project.project", [["description", "like", "[MAMAL:ACT]"]], ["description"]);
+        const projects = await searchRead("project.project", [["x_mamal_block", "like", "[MAMAL:ACT]"]], ["x_mamal_block", "description"]);
         const out = [];
         for (const p of projects) {
           const b = readBlock(p.description, "ACT");

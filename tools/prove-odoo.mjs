@@ -51,10 +51,10 @@ line("invoice", released.job.invoice ? `${released.job.invoice.number} · subtot
 await call("logTime", { jobId, task: "تشغيل XRD للعينات الأربع", hours: 5.5, date: new Date().toISOString().slice(0, 10) }, "lab");
 
 /* ---- read the same facts straight out of Odoo ---- */
-const projects = await searchRead("project.project", [["description", "like", "[MAMAL:REQ]"]], ["name", "partner_id", "date"]);
+const projects = await searchRead("project.project", [["x_mamal_block", "like", "[MAMAL:REQ]"]], ["name", "partner_id", "date"]);
 line("odoo projects (requests)", projects.length);
-const myProject = projects.find((p) => String(p.description || "").includes(`"id": "${reqId}"`) || String(p.name).includes(reqId));
-const jobs = await searchRead("project.project", [["description", "like", "[MAMAL:JOB]"]], ["name", "partner_id"]);
+const myProject = projects.find((p) => String(p.x_mamal_block || p.description || "").includes(`"id": "${reqId}"`) || String(p.name).includes(reqId));
+const jobs = await searchRead("project.project", [["x_mamal_block", "like", "[MAMAL:JOB]"]], ["name", "partner_id"]);
 line("odoo projects (jobs)", jobs.length);
 const jobProject = jobs.find((p) => String(p.name).includes(jobId));
 const tasks = await searchRead("project.task", [["project_id", "=", jobProject ? jobProject.id : 0]], ["name", "allocated_hours", "milestone_id", "partner_id"]);
