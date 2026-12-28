@@ -4,9 +4,14 @@
   "buildCommand": null,
   "outputDirectory": null,
   "functions": {
-    "api/[action].mjs": { "maxDuration": 30 }
+    "api/[action].mjs": {
+      "maxDuration": 60
+    }
   },
   "rewrites": [
-    { "source": "/api/:action", "destination": "/api/[action]" }
+    {
+      "source": "/api/:action",
+      "destination": "/api/[action]"
+    }
   ]
 }
