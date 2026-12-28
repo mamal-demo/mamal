@@ -114,7 +114,7 @@ export function renderFooter(state, route) {
     </div>
     <div class="ftr__bar">
       <span>© 2026 ${t("app.name")} — ${t("footer.rights")}</span>
-      <span class="ftr__db">SQLite · ${t("footer.persist")}</span>
+      <span class="ftr__db">${state.backend === "odoo" ? "Odoo" : state.backend === "sqlite" ? "SQLite" : t("footer.db")} · ${t("footer.persist")}</span>
     </div>
   </footer>`;
 }

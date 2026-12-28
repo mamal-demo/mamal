@@ -103,7 +103,8 @@ async function paint() {
 async function boot() {
   if (!location.hash) location.hash = path("home", { lang: store.get().lang || "ar" });
   try {
-    const { user } = await api.me();
+    const { user, backend } = await api.me();
+    if (backend) store.set({ backend });
     if (user && !store.get().user) store.set({ user, role: user.role });
   } catch { /* the role switch still works without a session */ }
   onChange(paint);

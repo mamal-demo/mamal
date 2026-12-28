@@ -4,7 +4,7 @@
    (server/store-odoo.mjs) depending on the environment, so the
    handlers below are written against records, not SQL.
    ============================================================ */
-import { store } from "./store.mjs";
+import { store, storeKind } from "./store.mjs";
 import { hashPassword, checkPassword, createSession, destroySession, parseCookies } from "./auth.mjs";
 import { nowISO, newId } from "./util.mjs";
 
@@ -212,7 +212,9 @@ async function recomputeProgress(s, d, jobId) {
 export const handlers = {
   /* ---------- session: Odoo res.users ---------- */
   me(ctx) {
-    return { user: userShape(ctx.user) };
+    // The footer shows where the data actually lives, so the UI never claims
+    // a backend the server is not using.
+    return { user: userShape(ctx.user), backend: storeKind() };
   },
 
   async signIn(ctx, { email, password }) {

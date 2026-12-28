@@ -89,6 +89,7 @@ export default [
   ["status.lost", "مرفوض", "Lost"],
   ["status.waiting", "بانتظار رد", "Waiting"],
   ["footer.rights", "معمل — نموذج أولي للمسابقة", "Mamal — competition prototype"],
+  ["footer.db", "قاعدة البيانات", "database"],
   ["footer.reset", "إعادة بيانات العرض", "Reset demo data"],
   ["toast.saved", "تم الحفظ.", "Saved."],
   ["toast.sent", "تم الإرسال.", "Sent."],
