@@ -102,10 +102,16 @@ export async function version() {
 
 export const block = (tag, data) => `[MAMAL:${tag}]\n${JSON.stringify(data)}\n[/MAMAL:${tag}]`;
 
+/* Odoo stores description/comment as HTML, so it escapes &, < and > inside the
+   block. Undo that before parsing, or a name like "R&D" comes back as "R&amp;D". */
+const unescapeHtml = (text) => String(text)
+  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+  .replace(/&#0?39;/g, "'").replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+
 export function readBlock(text, tag) {
   const m = new RegExp(`\\[MAMAL:${tag}\\]\\s*([\\s\\S]*?)\\s*\\[/MAMAL:${tag}\\]`).exec(String(text || ""));
   if (!m) return null;
-  try { return JSON.parse(m[1]); } catch { return null; }
+  try { return JSON.parse(unescapeHtml(m[1])); } catch { return null; }
 }
 
 export const stripBlock = (text) => String(text || "").replace(/\[MAMAL:[A-Z]+\][\s\S]*?\[\/MAMAL:[A-Z]+\]/g, "").trim();

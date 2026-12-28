@@ -31,11 +31,11 @@ export async function render(ctx) {
                     (b) => html`<tr>
                       <td>
                         <div class="who-name">${L(b.request?.title)}</div>
-                        <div class="who-sub">${L(b.request?.client.org)} · ${date(b.createdAt)}</div>
+                        <div class="who-sub">${[L(b.request?.client?.org), date(b.createdAt)].filter(Boolean).join(" · ")}</div>
                       </td>
                       <td class="num">${money(b.amount)}</td>
                       <td class="num">${num(b.days)}</td>
-                      <td><div class="chips">${b.milestones.map((m, i) => html`<span class="chip">${i + 1}. ${money(m.amount || 0)}</span>`)}</div></td>
+                      <td><div class="chips">${(b.milestones || []).map((m, i) => html`<span class="chip">${i + 1}. ${money(m.amount || 0)}</span>`)}</div></td>
                       <td>${badge(t("status." + b.status), b.status === "won" ? "green" : b.status === "lost" ? "slate" : "brand")}</td>
                       <td class="row-actions"><a class="btn btn--ghost btn--sm" href="${path("request", { lang, id: b.requestId })}">${t("common.open")}</a></td>
                     </tr>`

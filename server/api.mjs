@@ -104,7 +104,7 @@ const bidShape = (d, b) => b && {
   id: b.id, requestId: b.request_id, labId: b.lab_id, lab: labCard(d, b.lab_id),
   amount: b.amount, days: b.days, message: bi(b.msg_ar, b.msg_en),
   milestones: J(b.milestones, []), status: b.status, createdAt: b.created_at,
-  request: byId(d.requests, b.request_id) ? requestShape(d, byId(d.requests, b.request_id), false) : null
+  request: byId(d.requests, b.request_id) ? requestShape(d, byId(d.requests, b.request_id), true) : null
 };
 
 const milestoneShape = (m) => m && {
