@@ -418,11 +418,14 @@ export function createOdooStore() {
 
     invoices: {
       all: () => cached("invoices", async () => {
-        const recs = await searchRead("account.move", [["move_type", "=", "out_invoice"], ["ref", "like", "[MAMAL:INV]"]],
-          ["name", "ref", "partner_id", "invoice_date", "invoice_date_due", "state", "amount_total", "invoice_line_ids"]);
+        // The block lives in invoice_origin ("Origin"), not ref: Odoo builds the
+        // record's display name as "name (ref)", so a tag in ref leaks the raw
+        // JSON into every place a customer or a judge sees the invoice.
+        const recs = await searchRead("account.move", [["move_type", "=", "out_invoice"], ["invoice_origin", "like", "[MAMAL:INV]"]],
+          ["name", "invoice_origin", "ref", "partner_id", "invoice_date", "invoice_date_due", "state", "amount_total", "invoice_line_ids"]);
         const lines = await searchRead("account.move.line", [["move_id", "in", recs.map((r) => r.id)]], ["name", "price_unit", "move_id", "quantity"]);
         return recs.map((r) => {
-          const b = readBlock(r.ref, "INV") || {};
+          const b = readBlock(r.invoice_origin, "INV") || readBlock(r.ref, "INV") || {};
           const items = lines.filter((l) => l.move_id[0] === r.id)
             .map((l) => ({ label: { ar: l.name, en: l.name }, amount: Math.round(l.price_unit * (l.quantity || 1)) }));
           return {
@@ -446,7 +449,7 @@ export function createOdooStore() {
           partner_id: partnerId,
           invoice_date: row.issued_at || false,
           invoice_date_due: row.due_at || false,
-          ref: block("INV", { id: row.id, job_id: row.job_id, number: row.number, issued_at: row.issued_at, due_at: row.due_at, status: row.status, paid_at: row.paid_at, items_json: row.items }),
+          invoice_origin: block("INV", { id: row.id, job_id: row.job_id, number: row.number, issued_at: row.issued_at, due_at: row.due_at, status: row.status, paid_at: row.paid_at, items_json: row.items }),
           invoice_line_ids: items.map((it) => [0, 0, {
             name: it.label ? `${it.label.en || it.label.ar}${it.label.ar && it.label.en ? ` / ${it.label.ar}` : ""}` : "Milestone",
             quantity: 1, price_unit: Number(it.amount || 0),
@@ -464,7 +467,8 @@ export function createOdooStore() {
         const items = JSON.parse(next.items || "[]");
         const taxId = await vatTaxId();
         await write("account.move", cur.odoo_id, {
-          ref: block("INV", { id: next.id, job_id: next.job_id, number: next.number, issued_at: next.issued_at, due_at: next.due_at, status: next.status, paid_at: next.paid_at, items_json: next.items }),
+          invoice_origin: block("INV", { id: next.id, job_id: next.job_id, number: next.number, issued_at: next.issued_at, due_at: next.due_at, status: next.status, paid_at: next.paid_at, items_json: next.items }),
+          ref: false,
           invoice_line_ids: [[5, 0, 0], ...items.map((it) => [0, 0, {
             name: it.label ? `${it.label.en || it.label.ar}` : "Milestone",
             quantity: 1, price_unit: Number(it.amount || 0),

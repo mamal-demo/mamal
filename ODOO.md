@@ -36,7 +36,7 @@ dataset the SQLite version uses: 12 partners, 8 test products, 6 requests,
 | milestone | `project.milestone` + `project.task` | milestone holds name/deadline/reached; its task holds planned hours, scope and the amount |
 | work log | `account.analytic.line` | real timesheet line: `unit_amount` = hours, on the job project and the milestone task |
 | report | `project.task` | on the job project, version in the name |
-| invoice | `account.move` (`out_invoice`) | one line per released milestone, 14% VAT as a sale tax, posted |
+| invoice | `account.move` (`out_invoice`) | one line per released milestone, 14% VAT as a sale tax, posted. The app's block sits in `invoice_origin`, never in `ref`: Odoo builds a move's display name as `name (ref)`, so a tag in `ref` shows the raw JSON next to the invoice number everywhere the record appears |
 | support ticket | `helpdesk.ticket` | requester as partner, priority mapped |
 | platform settings | `ir.config_parameter` | keys `mamal.commission`, `mamal.vat`, `mamal.autoApproveDays`… |
 

@@ -14,7 +14,7 @@ const MODELS = {
   "project.task": ["name", "project_id", "partner_id", "allocated_hours", "description", "date_deadline", "milestone_id"],
   "project.milestone": ["name", "project_id", "deadline", "is_reached"],
   "account.analytic.line": ["name", "project_id", "task_id", "unit_amount", "amount", "date", "account_id"],
-  "account.move": ["name", "ref", "partner_id", "invoice_date", "invoice_date_due", "state", "amount_total", "move_type", "invoice_line_ids"],
+  "account.move": ["name", "ref", "invoice_origin", "partner_id", "invoice_date", "invoice_date_due", "state", "amount_total", "move_type", "invoice_line_ids"],
   "account.move.line": ["name", "price_unit", "quantity", "move_id", "product_id", "tax_ids"],
   "account.tax": ["name", "amount", "amount_type", "type_tax_use", "invoice_repartition_line_ids"],
   "helpdesk.ticket": ["name", "partner_id", "description", "priority", "stage_id"],

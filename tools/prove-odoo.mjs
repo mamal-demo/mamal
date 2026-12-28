@@ -63,7 +63,7 @@ const milestones = await searchRead("project.milestone", [["project_id", "=", jo
 line("odoo milestones", milestones.map((m) => `${m.name} · due ${m.deadline} · reached ${m.is_reached}`));
 const lines = await searchRead("account.analytic.line", [["project_id", "=", jobProject ? jobProject.id : 0]], ["name", "unit_amount", "date", "employee_id"]);
 line("odoo timesheet lines", lines.map((l) => `${l.name} · ${l.unit_amount}h · ${l.date}`));
-const moves = await searchRead("account.move", [["move_type", "=", "out_invoice"], ["ref", "like", "[MAMAL:INV]"]], ["name", "amount_untaxed", "amount_tax", "amount_total", "state", "partner_id"]);
+const moves = await searchRead("account.move", [["move_type", "=", "out_invoice"], ["invoice_origin", "like", "[MAMAL:INV]"]], ["name", "amount_untaxed", "amount_tax", "amount_total", "state", "partner_id"]);
 line("odoo invoices", moves.map((m) => `${m.name} · untaxed ${m.amount_untaxed} · tax ${m.amount_tax} · total ${m.amount_total} · ${m.state}`));
 const partners = await searchRead("res.partner", [["ref", "like", "MAMAL:USR:"]], ["name", "email", "is_company"]);
 line("odoo partners", `${partners.length} (labs: ${partners.filter((p) => p.is_company).length})`);
