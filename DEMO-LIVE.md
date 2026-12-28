@@ -47,12 +47,13 @@ Then, if they want it proved, open **https://mamal2.odoo.com** and show the same
 
 The session is a signed cookie, so nothing is lost when Vercel puts the function to sleep: the next request re-reads Odoo. There is no local database in production at all — the SQLite path exists only for running the project on a laptop.
 
-Honest limits, if asked: this is an Odoo **trial** database, so it will expire unless it is moved to a paid Odoo plan or a self-hosted instance; and the demo accounts are the app's own logins, not Odoo users.
+Honest limits, if asked: this is an Odoo **trial** database, and Odoo has it expiring on **13 January 2027** (`database.expiration_date = 2027-01-13 09:58:16` UTC, about 11:58 Cairo; the banner counts days, the parameter is the real date). After that it has to move to a paid Odoo plan or a self-hosted instance. The demo accounts are also the app's own logins, not Odoo users.
 
 ---
 
 ## Practical notes
 
+- **Pre-pitch reset, before every run** (about 30 seconds, needs the Odoo variables in the shell): `node tools/reset-demo.mjs`. It deletes the app's own records and seeds the same dataset again, so the site opens clean even though the admin login is public and anyone can change things. It touches nothing outside the app's records.
 - **Cold start**: the first click after a quiet period can take a second or two while the function wakes and Odoo answers. Click once, wait, then talk.
 - **Nothing resets between sessions.** Whatever a rehearsal creates stays in the database. If the demo data gets messy, the seed can be re-run (`node server/seed-odoo.mjs` fills only what is empty) or the extra records deleted.
 - **Do not create a request you do not intend to finish** — a half-finished request stays on the lab feed.
