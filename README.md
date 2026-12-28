@@ -90,3 +90,10 @@ Nile University), 6 requests, 12 bids, 6 jobs with 15 milestones, 23 logged hour
 become written above it (`res.users`, `crm.lead`, `sale.order`, `project.project`, `project.task`,
 `account.analytic.line`, `account.move`, `helpdesk.ticket`). The browser only ever calls `/api/<name>`,
 so moving a handler to Odoo's JSON-RPC leaves every screen untouched.
+
+
+## Running on Odoo
+
+See [ODOO.md](ODOO.md). Set `ODOO_URL`, `ODOO_DB`, `ODOO_USER` and
+`ODOO_API_KEY` and every record the app reads or writes is an Odoo record;
+leave them unset and the SQLite file is used.
