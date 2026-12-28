@@ -63,23 +63,61 @@ const A = (a) => ({ id: a[0], job_id: a[1], request_id: a[2], kind: a[3], text_a
 
 export async function seedOdoo() {
   const s = await store();
-  const existing = await s.users.all();
-  if (existing.length) return false;
+  // Each collection is seeded only when it is empty, so a seed that is
+  // interrupted (Odoo throttles bursts of RPC calls) can simply be re-run.
+  const empty = async (coll) => (await coll.all()).length === 0;
+  const done = [];
 
   const hash = hashPassword(PW);
-  for (const u of users) await s.users.insert({ ...U(u), pass_hash: hash });
-  for (const t of tests) await s.tests.insert(T(t));
+  if (await empty(s.users)) {
+    for (const u of users) await s.users.insert({ ...U(u), pass_hash: hash });
+    done.push("users");
+  }
+  if (await empty(s.tests)) {
+    for (const t of tests) await s.tests.insert(T(t));
+    done.push("tests");
+  }
   for (const [k, v] of Object.entries(settings)) await s.settings.set(k, JSON.stringify(v));
 
-  for (const r of requests) await s.requests.insert(R(r));
-  for (const b of bids) await s.bids.insert(B(b));
-  for (const j of jobs) await s.jobs.insert(J(j));
-  for (const m of milestones) await s.milestones.insert(M(m));
-  for (const l of logs) await s.work_logs.insert(L(l));
-  for (const r of reports) await s.reports.insert(REP(r));
-  for (const i of invoices) await s.invoices.insert(INV(i));
-  for (const t of tickets) await s.tickets.insert(TK(t));
-  for (const m of ticketMessages) await s.ticket_messages.insert(TM(m));
-  for (const a of activity) await s.activity.insert(A(a));
-  return true;
+  if (await empty(s.requests)) {
+    for (const r of requests) await s.requests.insert(R(r));
+    done.push("requests");
+  }
+  if (await empty(s.bids)) {
+    for (const b of bids) await s.bids.insert(B(b));
+    done.push("bids");
+  }
+  if (await empty(s.jobs)) {
+    for (const j of jobs) await s.jobs.insert(J(j));
+    done.push("jobs");
+  }
+  if (await empty(s.milestones)) {
+    for (const m of milestones) await s.milestones.insert(M(m));
+    done.push("milestones");
+  }
+  if (await empty(s.work_logs)) {
+    for (const l of logs) await s.work_logs.insert(L(l));
+    done.push("logs");
+  }
+  if (await empty(s.reports)) {
+    for (const r of reports) await s.reports.insert(REP(r));
+    done.push("reports");
+  }
+  if (await empty(s.invoices)) {
+    for (const i of invoices) await s.invoices.insert(INV(i));
+    done.push("invoices");
+  }
+  if (await empty(s.tickets)) {
+    for (const t of tickets) await s.tickets.insert(TK(t));
+    done.push("tickets");
+  }
+  if (await empty(s.ticket_messages)) {
+    for (const m of ticketMessages) await s.ticket_messages.insert(TM(m));
+    done.push("ticket messages");
+  }
+  if (await empty(s.activity)) {
+    for (const a of activity) await s.activity.insert(A(a));
+    done.push("activity");
+  }
+  return done;
 }

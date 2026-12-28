@@ -27,7 +27,9 @@ export const odooConfigured = () => !!odooConfig();
 let cachedUid = 0;
 let cachedFor = "";
 
-async function post(payload) {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function post(payload, attempt = 0) {
   const cfg = odooConfig();
   if (!cfg) throw new Error("odoo-not-configured");
   const res = await fetch(`${cfg.url}/jsonrpc`, {
@@ -35,6 +37,14 @@ async function post(payload) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", method: "call", params: payload, id: Date.now() })
   });
+  // Odoo SaaS throttles bursts of RPC calls (429). Back off and retry rather
+  // than failing a seed halfway through.
+  if ((res.status === 429 || res.status === 503) && attempt < 7) {
+    const retryAfter = Number(res.headers.get("retry-after") || 0);
+    const wait = retryAfter ? retryAfter * 1000 : Math.min(2000 * 2 ** attempt, 30000);
+    await sleep(wait);
+    return post(payload, attempt + 1);
+  }
   if (!res.ok) throw new Error(`odoo-http-${res.status}`);
   const body = await res.json();
   if (body.error) {
@@ -100,8 +110,9 @@ export function readBlock(text, tag) {
 
 export const stripBlock = (text) => String(text || "").replace(/\[MAMAL:[A-Z]+\][\s\S]*?\[\/MAMAL:[A-Z]+\]/g, "").trim();
 
-/** Keep a block up to date inside a free-text field. */
+/** Keep a block up to date inside a free-text field, leaving other tags alone. */
 export function withBlock(text, tag, data) {
-  const clean = stripBlock(text);
+  const re = new RegExp(`\\[MAMAL:${tag}\\][\\s\\S]*?\\[/MAMAL:${tag}\\]`, "g");
+  const clean = String(text || "").replace(re, "").trim();
   return data ? `${clean}\n\n${block(tag, data)}`.trim() : clean;
 }
